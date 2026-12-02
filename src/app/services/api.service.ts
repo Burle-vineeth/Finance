@@ -84,6 +84,13 @@ export class ApiService {
     return this.sharedGet(`${this.baseUrl}/clients`);
   }
 
+  /** Work out one client's credit score again and store it; answers with the client, score included */
+  refreshCreditScore(clientId: string): Observable<any> {
+    return this.http.post(`${this.baseUrl}/clients/${clientId}/credit-score`, {}).pipe(
+      tap(() => this.notifyDataChanged())
+    );
+  }
+
   addClient(clientData: any): Observable<any> {
     return this.http.post(`${this.baseUrl}/clients`, clientData).pipe(
       tap(() => this.notifyDataChanged())

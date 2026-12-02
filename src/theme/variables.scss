@@ -78,6 +78,9 @@
   --app-warn: #ad5009;
   --app-info: #1c5cea;
   --app-violet: #7c3aed;
+  /* Credit score 'Fair': yellow, so it reads apart from the warning orange and the red of 'Poor' */
+  --app-fair: #b88a00;
+  --app-fair-text: #8a6800;
 
   /** Hero card **/
   --app-hero-from: #1e3a8a;
@@ -142,6 +145,8 @@
   --app-warn: #fbbf24;
   --app-info: #7aa2ff;
   --app-violet: #b49cff;
+  --app-fair: #facc15;
+  --app-fair-text: #facc15;
 
   --app-hero-from: #1b2b5e;
   --app-hero-to: #2a4bb3;

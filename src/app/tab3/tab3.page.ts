@@ -200,12 +200,17 @@ export class Tab3Page implements OnInit {
     }
   }
 
-  async confirmDeleteTransaction(transactionId: string) {
+  async confirmDeleteTransaction(t: any) {
     if (this.deletingId) return;
+    const transactionId = t._id;
+    // Undoing a disbursement undoes its loan too (the server refuses while the loan has repayments)
+    const isDisbursement = t.type === 'DISBURSEMENT' && t.loan;
 
     const alert = await this.alertController.create({
-      header: 'Undo transaction?',
-      message: 'This will completely remove the transaction and reverse any associated loan calculations. Are you sure?',
+      header: isDisbursement ? 'Undo this loan?' : 'Undo transaction?',
+      message: isDisbursement
+        ? 'This removes the disbursement and the loan itself, as if it was never given. Are you sure?'
+        : 'This will completely remove the transaction and reverse any associated loan calculations. Are you sure?',
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         { 

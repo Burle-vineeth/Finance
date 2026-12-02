@@ -13,7 +13,7 @@ import {
   arrowUpCircle, arrowDownCircle, documentTextOutline, walletOutline, cashOutline, chevronForward, arrowBack, call,
   arrowDown, arrowUp, receiptOutline, personAddOutline, callOutline, locationOutline, calendarOutline,
   alertCircleOutline, checkmarkCircleOutline, checkmarkDoneCircleOutline, createOutline, add, alarmOutline, trashOutline,
-  swapHorizontalOutline
+  swapHorizontalOutline, refreshOutline, chevronDown
 } from 'ionicons/icons';
 import { ApiService, LoanEdit } from '../services/api.service';
 import { EmptyStateComponent } from '../components/empty-state/empty-state.component';
@@ -289,7 +289,9 @@ export class Tab2Page implements OnInit {
       'add': add,
       'alarm-outline': alarmOutline,
       'trash-outline': trashOutline,
-      'swap-horizontal-outline': swapHorizontalOutline
+      'swap-horizontal-outline': swapHorizontalOutline,
+      'refresh-outline': refreshOutline,
+      'chevron-down': chevronDown
     });
 
     this.clientForm = this.fb.group({
@@ -400,7 +402,7 @@ export class Tab2Page implements OnInit {
         });
       },
       error: (err) => {
-        this.displayToast('Error logging capital', 'danger');
+        this.displayToast(this.errorText(err, 'Error logging capital'), 'danger');
       }
     });
   }
@@ -417,9 +419,84 @@ export class Tab2Page implements OnInit {
         this.clientForm.reset();
       },
       error: (err) => {
-        this.displayToast('Error creating client', 'danger');
+        this.displayToast(this.errorText(err, 'Error creating client'), 'danger');
       }
     });
+  }
+
+  // --- Client credit scores: worked out on the server only when refreshed, and stored there ---
+  // The client whose score is being worked out, so its button can't be tapped twice
+  refreshingId: string | null = null;
+
+  refreshScore(c: any) {
+    if (this.refreshingId) return;
+    this.refreshingId = c._id;
+    this.apiService.refreshCreditScore(c._id).pipe(
+      finalize(() => this.refreshingId = null)
+    ).subscribe({
+      next: (res) => {
+        this.clients = this.clients.map((client) => client._id === res.data._id ? res.data : client);
+        const s = res.data.creditScore;
+        this.displayToast(s?.score === null || s?.score === undefined ? `${c.name}: no score yet` : `${c.name}: ${s.score}/100 · ${s.band}`);
+      },
+      error: (err) => this.displayToast(this.errorText(err, 'Could not refresh the score'), 'danger')
+    });
+  }
+
+  /** How long ago a score was worked out, in this phone's days: today, yesterday, 3 days ago */
+  sinceText(calculatedAt: string): string {
+    const days = Math.round((Date.parse(localToday()) - Date.parse(localDay(calculatedAt))) / 86400000);
+    if (days <= 0) return 'Today';
+    return days === 1 ? 'Yesterday' : `${days} days ago`;
+  }
+
+  // The credit score bands out of 100, best first; the same ranges as the server's (services/clientScore.js)
+  readonly scoreBands = [
+    { key: 'excellent', name: 'Excellent', range: '80–100', from: 80 },
+    { key: 'good', name: 'Good', range: '60–79', from: 60 },
+    { key: 'fair', name: 'Fair', range: '40–59', from: 40 },
+    { key: 'poor', name: 'Poor', range: '0–39', from: 0 },
+  ];
+
+  /** The band a 0-100 value falls in, as a class suffix ('none' without a value) */
+  bandKey(value: number | null | undefined): string {
+    if (value === null || value === undefined) return 'none';
+    return this.scoreBands.find((b) => value >= b.from)!.key;
+  }
+
+  // The score ring: a circle of radius 19 drawn as much of the way round as the score is out of 100
+  private readonly ringLength = 2 * Math.PI * 19;
+  ringDash(score: number | null | undefined): string {
+    const filled = score === null || score === undefined ? 0 : (Math.max(0, Math.min(100, score)) / 100) * this.ringLength;
+    return `${filled} ${this.ringLength}`;
+  }
+
+  /** What shows under the ring: the band, or why there is no score */
+  ringCaption(c: any): string {
+    const s = c.creditScore;
+    if (!s) return 'Not scored';
+    if (s.band) return s.band;
+    return s.reason === 'No loans yet' ? 'No loans' : 'Too new';
+  }
+
+  /** Points a part adds to the score: its weight times its own score out of 100, to one decimal (25 × 15% = 3.8) */
+  points(f: any): string {
+    return String(Math.round((f.weight * f.score) / 10) / 10);
+  }
+
+  /** What a screen reader says for the score */
+  scoreLabel(c: any): string {
+    const s = c.creditScore;
+    if (!s) return `${c.name}: credit score not calculated`;
+    return s.score === null ? `${c.name}: no credit score, ${s.reason}` : `${c.name}: credit score ${s.score} out of 100, ${s.band}`;
+  }
+
+  // --- Score details, opened under a client ---
+  openScoreId: string | null = null;
+
+  toggleScoreDetails(c: any) {
+    if (!c.creditScore) return;
+    this.openScoreId = this.openScoreId === c._id ? null : c._id;
   }
 
   // The custom installment plan of the loan being created

@@ -227,7 +227,7 @@
 
             @if (t.type === 'REPAYMENT' || t.type === 'BUSINESS_EXPENSE' || transfer) {
               <ion-item-options side="end">
-                <ion-item-option color="danger" (click)="confirmDeleteTransaction(t._id)">
+                <ion-item-option color="danger" (click)="confirmDeleteTransaction(t)">
                   @if (deletingId === t._id) {
                     <ion-spinner slot="icon-only" name="crescent"></ion-spinner>
                   } @else {
