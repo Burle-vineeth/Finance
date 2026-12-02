@@ -258,3 +258,271 @@ ion-modal.edit-loan-dialog {
 ion-item[hidden] {
   display: none !important;
 }
+
+/* Client credit scores */
+
+/* Band colours: one set for every bar, ring and caption below (--band-text where text needs more contrast) */
+.band-excellent { --band: var(--app-pos); }
+.band-good { --band: var(--app-info); }
+.band-fair { --band: var(--app-fair); --band-text: var(--app-fair-text); }
+.band-poor { --band: var(--app-neg); }
+.band-none { --band: var(--app-text-3); }
+
+/* Text buttons: refresh, details */
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ion-color-primary);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+
+  ion-icon {
+    font-size: 0.95rem;
+  }
+
+  ion-spinner {
+    width: 14px;
+    height: 14px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+/* A client in the list, with its score details below */
+.client + .client {
+  border-top: 1px solid var(--app-border);
+}
+
+.client .row {
+  align-items: flex-start;
+}
+
+.status-chip {
+  margin-top: 4px;
+}
+
+/* A strip under the client: when it was scored (and refresh), and the details. Lined up with the name. */
+.score-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -6px 16px 6px 68px;
+}
+
+.why-btn ion-icon {
+  transition: transform 200ms ease;
+}
+
+.client.open .why-btn ion-icon {
+  transform: rotate(180deg);
+}
+
+/* The score ring */
+.score-ring {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 64px;
+  padding: 2px 0 0;
+  border: 0;
+  font: inherit;
+  color: var(--app-text);
+  background: transparent;
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 120ms ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &.busy {
+    opacity: 0.45;
+  }
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--app-surface-2);
+  stroke-width: 4.5;
+}
+
+.band-none .ring-track {
+  stroke: var(--app-border);
+  stroke-dasharray: 3 3;
+}
+
+.ring-arc {
+  fill: none;
+  stroke: var(--band);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ring-value {
+  position: relative;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.band-none .ring-value {
+  color: var(--app-text-3);
+}
+
+.ring-caption {
+  font-size: 0.7rem;
+  font-weight: 650;
+  color: var(--band-text, var(--band));
+  white-space: nowrap;
+}
+
+/* Score details: slide open below the client */
+.score-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.client.open .score-details {
+  grid-template-rows: 1fr;
+}
+
+.score-details-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.client.open .score-details-inner {
+  margin: 0 16px 14px;
+  padding: 10px 12px 4px;
+  border-radius: 14px;
+  background: var(--app-surface-2);
+}
+
+.sd-head,
+.sd-top,
+.sd-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sd-head {
+  padding-bottom: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-text-3);
+}
+
+.sd-row {
+  padding: 8px 0;
+}
+
+.sd-row + .sd-row {
+  border-top: 1px solid var(--app-border);
+}
+
+.sd-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.sd-weight {
+  margin-left: 2px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--app-text-3);
+}
+
+.sd-points {
+  font-size: 0.8rem;
+  color: var(--app-text-2);
+
+  strong {
+    color: var(--app-text);
+  }
+}
+
+.sd-bar {
+  height: 5px;
+  margin: 6px 0 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--app-border);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--band);
+    transition: width 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+.sd-summary {
+  font-size: 0.76rem;
+  color: var(--app-text-2);
+}
+
+.sd-total {
+  padding: 10px 0 8px;
+  border-top: 1px solid var(--app-border);
+  font-size: 0.84rem;
+  font-weight: 600;
+
+  strong {
+    font-size: 1rem;
+  }
+}
+
+.sd-empty {
+  margin: 2px 0 8px;
+  font-size: 0.8rem;
+  color: var(--app-text-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-arc,
+  .sd-bar span,
+  .score-details,
+  .why-btn ion-icon {
+    transition: none;
+  }
+}

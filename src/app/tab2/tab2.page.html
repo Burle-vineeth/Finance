@@ -237,17 +237,85 @@
     @if (clients.length > 0) {
       <div class="app-card list-card">
         @for (c of clients; track trackById($index, c)) {
-          <div class="row">
-            <div class="avatar av-{{ (c.name?.charCodeAt(0) + c.name?.charCodeAt(c.name?.length - 1)) % 6 }}">{{ c.name?.charAt(0) || 'U' }}</div>
-            <div class="row-main">
-              <div class="row-title">{{ c.name }}</div>
-              <div class="row-sub"><ion-icon name="call-outline" class="inline-icon"></ion-icon>{{ c.phone }}</div>
-              @if (c.address) {
-                <div class="row-sub"><ion-icon name="location-outline" class="inline-icon"></ion-icon>{{ c.address }}</div>
+          @let s = c.creditScore;
+          <div class="client" [class.open]="openScoreId === c._id">
+            <div class="row">
+              <div class="avatar av-{{ (c.name?.charCodeAt(0) + c.name?.charCodeAt(c.name?.length - 1)) % 6 }}">{{ c.name?.charAt(0) || 'U' }}</div>
+              <div class="row-main">
+                <div class="row-title">{{ c.name }}</div>
+                <div class="row-sub"><ion-icon name="call-outline" class="inline-icon"></ion-icon>{{ c.phone }}</div>
+                @if (c.address) {
+                  <div class="row-sub"><ion-icon name="location-outline" class="inline-icon"></ion-icon>{{ c.address }}</div>
+                }
+                @if (c.status && c.status !== 'ACTIVE') {
+                  <span class="chip status-chip" [class.chip-danger]="c.status === 'DEFAULTER'">{{ c.status | titlecase }}</span>
+                }
+              </div>
+
+              <!-- The score ring; tapping it opens the details -->
+              <button type="button" class="score-ring band-{{ bandKey(s?.score) }}" [class.busy]="refreshingId === c._id"
+                [disabled]="!s" [attr.aria-label]="scoreLabel(c)" [attr.aria-expanded]="s ? openScoreId === c._id : null"
+                (click)="toggleScoreDetails(c)">
+                <span class="ring">
+                  <svg viewBox="0 0 44 44" aria-hidden="true">
+                    <circle class="ring-track" cx="22" cy="22" r="19"></circle>
+                    @if (s?.score !== null && s?.score !== undefined) {
+                      <circle class="ring-arc" cx="22" cy="22" r="19" [attr.stroke-dasharray]="ringDash(s.score)"></circle>
+                    }
+                  </svg>
+                  <span class="ring-value num">{{ s?.score ?? '–' }}</span>
+                </span>
+                <span class="ring-caption">{{ ringCaption(c) }}</span>
+              </button>
+            </div>
+
+            <!-- When the score was worked out (tap to work it out again), and the details -->
+            <div class="score-actions">
+              <button type="button" class="link-btn" [disabled]="refreshingId === c._id"
+                [attr.aria-label]="s ? 'Refresh ' + c.name + '\'s credit score, last worked out ' + sinceText(s.calculatedAt).toLowerCase() : 'Calculate ' + c.name + '\'s credit score'" (click)="refreshScore(c)">
+                @if (refreshingId === c._id) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                } @else {
+                  <ion-icon name="refresh-outline" aria-hidden="true"></ion-icon>
+                }
+                {{ s ? sinceText(s.calculatedAt) : 'Calculate score' }}
+              </button>
+              @if (s) {
+                <button type="button" class="link-btn why-btn" [attr.aria-expanded]="openScoreId === c._id"
+                  [attr.aria-controls]="'score-' + c._id" (click)="toggleScoreDetails(c)">
+                  {{ openScoreId === c._id ? 'Hide' : 'Details' }}
+                  <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+                </button>
               }
             </div>
-            @if (c.status && c.status !== 'ACTIVE') {
-              <span class="chip" [class.chip-danger]="c.status === 'DEFAULTER'">{{ c.status | titlecase }}</span>
+
+            <!-- Why the score is what it is: each part, its points and its reason -->
+            @if (s) {
+              <div class="score-details" [id]="'score-' + c._id" [attr.aria-hidden]="openScoreId !== c._id">
+                <div class="score-details-inner">
+                  @if (s.score === null) {
+                    <p class="sd-empty">{{ s.reason }}. A score starts once a loan's first installment falls due.</p>
+                  } @else {
+                    <div class="sd-head">
+                      <span>Part</span><span>Points</span>
+                    </div>
+                    @for (f of s.factors; track f.key) {
+                      <div class="sd-row">
+                        <div class="sd-top">
+                          <span class="sd-name">{{ f.name }} <span class="sd-weight">{{ f.weight }}%</span></span>
+                          <span class="sd-points num"><strong>{{ points(f) }}</strong> / {{ f.weight }}</span>
+                        </div>
+                        <div class="sd-bar"><span class="band-{{ bandKey(f.score) }}" [style.width.%]="f.score"></span></div>
+                        <div class="sd-summary">{{ f.summary }}</div>
+                      </div>
+                    }
+                    <div class="sd-total">
+                      <span>Score</span>
+                      <span class="num"><strong>{{ s.score }}</strong> / 100 · {{ s.band }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
             }
           </div>
         }
