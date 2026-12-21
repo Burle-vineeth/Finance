@@ -4,6 +4,31 @@ import { Observable, Subject } from 'rxjs';
 import { tap, finalize, share } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
+/** A savings goal and its progress, as the server works it out (finance-backend services/savings) */
+/** A milestone is a level: level 1 runs from ₹0 to the first milestone, level 2 from there to the second, and so on */
+export interface SavingsMilestone { level: number; from: number; amount: number; reached: boolean; reachedOn: string | null; percentOfTarget: number; step: number }
+/** The level being worked on: how much of it is saved (from 'from' to 'to'), as a percent of the level alone */
+export interface SavingsLevel { level: number; from: number; to: number; saved: number; size: number; remaining: number; percent: number }
+export interface SavingsEntry { id: string; type: 'DEPOSIT' | 'WITHDRAWAL'; amount: number; date: string; note?: string; balanceAfter: number }
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  saved: number;
+  deposited: number;
+  withdrawn: number;
+  remaining: number;
+  percent: number;
+  completed: boolean;
+  milestonesReached: number;
+  milestones: SavingsMilestone[];
+  nextMilestone: { amount: number; remaining: number; index: number } | null;
+  currentLevel: SavingsLevel | null;
+  levelCount: number;
+  entries: SavingsEntry[];
+  createdAt: string;
+}
+
 /** What can be corrected on a loan. installment: an amount sets it; '' works it out from the duration again */
 export interface LoanEdit {
   client?: string;
@@ -190,6 +215,47 @@ export class ApiService {
 
   rejectCollection(id: string, reason: string): Observable<any> {
     return this.http.post(`${this.baseUrl}/collections/${id}/reject`, { reason }).pipe(
+      tap(() => this.notifyDataChanged())
+    );
+  }
+
+  // --- Savings goals (admin only), kept apart from the business ledger ---
+  getSavingsGoals(): Observable<any> {
+    return this.sharedGet(`${this.baseUrl}/savings`);
+  }
+
+  getSavingsGoal(id: string): Observable<any> {
+    return this.sharedGet(`${this.baseUrl}/savings/${id}`);
+  }
+
+  /** milestones: amounts on the way to the target, in any order; the target is added as the last */
+  createSavingsGoal(goal: { name: string; targetAmount: number; milestones: number[] }): Observable<any> {
+    return this.http.post(`${this.baseUrl}/savings`, goal).pipe(
+      tap(() => this.notifyDataChanged())
+    );
+  }
+
+  updateSavingsGoal(id: string, changes: { name?: string; targetAmount?: number; milestones?: number[] }): Observable<any> {
+    return this.http.patch(`${this.baseUrl}/savings/${id}`, changes).pipe(
+      tap(() => this.notifyDataChanged())
+    );
+  }
+
+  deleteSavingsGoal(id: string): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/savings/${id}`).pipe(
+      tap(() => this.notifyDataChanged())
+    );
+  }
+
+  /** Money put into a goal (DEPOSIT) or taken out (WITHDRAWAL); date as YYYY-MM-DD, not in the future */
+  addSavingsEntry(goalId: string, entry: { type: 'DEPOSIT' | 'WITHDRAWAL'; amount: number; date: string; note?: string }): Observable<any> {
+    return this.http.post(`${this.baseUrl}/savings/${goalId}/entries`, entry).pipe(
+      tap(() => this.notifyDataChanged())
+    );
+  }
+
+  removeSavingsEntry(goalId: string, entryId: string): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/savings/${goalId}/entries/${entryId}`).pipe(
       tap(() => this.notifyDataChanged())
     );
   }

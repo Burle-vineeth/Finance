@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   IonHeader, IonToolbar, IonTitle, IonContent, IonItem, IonInput, IonButton, IonIcon, IonToast, IonButtons, IonBackButton, IonSpinner,
   AlertController, ActionSheetController
@@ -10,14 +10,14 @@ import {
 import { finalize } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 import { ApiService } from '../services/api.service';
-import { keyOutline, lockClosedOutline, logOutOutline, personAddOutline, peopleOutline, ellipsisHorizontal, informationCircleOutline } from 'ionicons/icons';
+import { keyOutline, lockClosedOutline, logOutOutline, personAddOutline, peopleOutline, ellipsisHorizontal, informationCircleOutline, flagOutline, chevronForward } from 'ionicons/icons';
 import { addIcons } from 'ionicons';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
   imports: [
-    CommonModule, FormsModule,
+    CommonModule, FormsModule, RouterLink,
     IonHeader, IonToolbar, IonTitle, IonContent, IonItem, IonInput, IonButton, IonIcon, IonToast, IonButtons, IonBackButton, IonSpinner
   ],
   templateUrl: './settings.component.html',
@@ -45,7 +45,7 @@ export class SettingsComponent implements OnInit {
     addIcons({
       'key-outline': keyOutline, 'lock-closed-outline': lockClosedOutline, 'log-out-outline': logOutOutline,
       'person-add-outline': personAddOutline, 'people-outline': peopleOutline, 'ellipsis-horizontal': ellipsisHorizontal,
-      'information-circle-outline': informationCircleOutline
+      'information-circle-outline': informationCircleOutline, 'flag-outline': flagOutline, 'chevron-forward': chevronForward
     });
   }
 

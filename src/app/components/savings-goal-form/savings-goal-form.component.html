@@ -1,0 +1,69 @@
+<ion-modal [isOpen]="open" (didDismiss)="close()" class="edit-dialog goal-form-dialog">
+  <ng-template>
+    <div class="edit-body">
+      <h3>{{ goal ? 'Edit goal' : 'New savings goal' }}</h3>
+      <p class="edit-sub">Break the target into levels. Each level ends at the amount you set; the target ends the last one.</p>
+
+      <ion-item lines="none" class="field">
+        <ion-input label="Goal name" labelPlacement="stacked" [(ngModel)]="form.name" maxlength="60"
+          placeholder="e.g. New shop, Emergency fund"></ion-input>
+      </ion-item>
+      <ion-item lines="none" class="field">
+        <ion-input label="Target amount (₹)" labelPlacement="stacked" type="text" inputmode="decimal" [(ngModel)]="form.target"
+          placeholder="1,00,000"></ion-input>
+      </ion-item>
+
+      <div class="lv-head">
+        <span>Levels</span>
+        <span class="lv-split">
+          Equal levels
+          @for (n of [2, 4, 5, 10]; track n) {
+            <button type="button" (click)="splitEvenly(n)" [attr.aria-label]="n + ' equal levels'">{{ n }}</button>
+          }
+        </span>
+      </div>
+      @for (m of form.milestones; track $index; let i = $index) {
+        <div class="lv-field">
+          <span class="lv-num">{{ i + 1 }}</span>
+          <ion-item lines="none" class="field">
+            <ion-input [label]="'Level ' + (i + 1) + ' ends at (₹)'" labelPlacement="stacked" type="text" inputmode="decimal"
+              [(ngModel)]="form.milestones[i]" placeholder="Amount"></ion-input>
+          </ion-item>
+          <ion-button fill="clear" color="medium" (click)="removeField(i)" [attr.aria-label]="'Remove level ' + (i + 1)">
+            <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+          </ion-button>
+        </div>
+      }
+      @if (form.milestones.length < maxMilestones - 1) {
+        <ion-button fill="clear" size="small" class="add-lv" (click)="addField()">
+          <ion-icon slot="start" name="add-outline"></ion-icon>
+          Add a level
+        </ion-button>
+      }
+
+      @if (hint) {
+        <p class="form-hint">{{ hint }}</p>
+      } @else if (plan.error && form.target) {
+        <p class="form-hint">{{ plan.error }}</p>
+      } @else if (plan.milestones.length) {
+        <!-- What the levels will be once saved: sorted, the target last -->
+        <div class="lv-preview">
+          @for (a of plan.milestones; track $index; let i = $index; let last = $last) {
+            <div class="lv-chip" [class.is-target]="last">
+              <span class="lv-chip-n">{{ last ? 'Target' : 'Level ' + (i + 1) }}</span>
+              <span class="num">{{ a | currency:'INR':'symbol':'1.0-2' }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="edit-actions">
+        <ion-button fill="clear" color="medium" (click)="close()">Cancel</ion-button>
+        <ion-button (click)="save()" [disabled]="!valid || saving">
+          @if (saving) { <ion-spinner slot="start" name="crescent"></ion-spinner> }
+          {{ goal ? 'Save' : 'Start goal' }}
+        </ion-button>
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>
