@@ -1,0 +1,51 @@
+<div #measure class="chart-measure">
+  @if (chart(); as c) {
+    <div class="plot" tabindex="0" [attr.aria-label]="label() + '. Use the arrow keys to read each day.'"
+      (pointerdown)="track($event)" (pointermove)="track($event)" (pointerleave)="clearTrack($event)"
+      (keydown)="moveWithKeys($event)" (blur)="active.set(null)">
+      <svg [attr.width]="c.width" [attr.height]="c.height" aria-hidden="true">
+        @for (tick of c.ticks; track $index) {
+          <line class="grid" [attr.x1]="c.left" [attr.x2]="c.right" [attr.y1]="tick.y" [attr.y2]="tick.y"></line>
+          <text class="axis" [attr.x]="c.left - 8" [attr.y]="tick.y" text-anchor="end" dominant-baseline="middle">{{ tick.label }}</text>
+        }
+        @for (l of c.xLabels; track $index) {
+          <text class="axis" [attr.x]="l.x" [attr.y]="c.baseline + 16" [attr.text-anchor]="l.anchor">{{ l.label }}</text>
+        }
+
+        <path class="area" [attr.d]="c.area"></path>
+
+        @for (l of c.levelLines; track $index) {
+          <line class="level" [class.is-reached]="l.reached" [attr.x1]="c.left" [attr.x2]="c.right" [attr.y1]="l.y" [attr.y2]="l.y"></line>
+          @if (l.label) {
+            <text class="level-label" [attr.x]="c.right - 2" [attr.y]="l.y - 4" text-anchor="end">{{ l.label }}</text>
+          }
+        }
+
+        <path class="line" [attr.d]="c.line"></path>
+
+        @for (l of c.levelLines; track $index) {
+          @if (l.dot) {
+            <circle class="reached-dot" [attr.cx]="l.dot.x" [attr.cy]="l.dot.y" r="4"></circle>
+          }
+        }
+
+        @if (active() !== null) {
+          @let i = active()!;
+          <line class="crosshair" [attr.x1]="c.xs[i]" [attr.x2]="c.xs[i]" y1="4" [attr.y2]="c.baseline"></line>
+          <circle class="dot" [attr.cx]="c.xs[i]" [attr.cy]="c.ys[i]" r="5"></circle>
+        }
+      </svg>
+      @if (tooltip(); as tip) {
+        <div class="tip" [style.left.px]="tip.left" [style.width.px]="tip.width">
+          <div class="tip-title">{{ tip.title }}</div>
+          <div class="tip-row"><strong class="num">{{ tip.point.balance | currency:'INR':'symbol':'1.0-2' }}</strong> saved</div>
+          <div class="tip-row num">
+            @if (tip.point.change > 0) { <span class="pos">+{{ tip.point.change | currency:'INR':'symbol':'1.0-2' }}</span> that day }
+            @else if (tip.point.change < 0) { <span class="neg">−{{ -tip.point.change | currency:'INR':'symbol':'1.0-2' }}</span> that day }
+            @else { No change }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

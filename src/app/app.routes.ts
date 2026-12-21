@@ -7,6 +7,18 @@ export const routes: Routes = [
     loadComponent: () => import('./verify/verify.component').then(m => m.VerifyComponent)
   },
   {
+    // One savings goal: its levels, adding money to it, its history
+    path: 'settings/savings/:id',
+    loadComponent: () => import('./savings-goal/savings-goal.page').then(m => m.SavingsGoalPage),
+    canActivate: [roleGuard('ADMIN')]
+  },
+  {
+    // Savings goals with milestones, opened from Settings
+    path: 'settings/savings',
+    loadComponent: () => import('./savings/savings.page').then(m => m.SavingsPage),
+    canActivate: [roleGuard('ADMIN')]
+  },
+  {
     path: 'settings',
     loadComponent: () => import('./settings/settings.component').then(m => m.SettingsComponent),
     canActivate: [authGuard]

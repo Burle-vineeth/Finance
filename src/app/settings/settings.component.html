@@ -55,6 +55,20 @@
       }
     }
 
+    @if (authService.isAdmin()) {
+      <div class="section-label"><h2>Savings</h2></div>
+      <a class="app-card list-card nav-card" routerLink="/settings/savings">
+        <div class="row">
+          <div class="icon-tile tile-in"><ion-icon name="flag-outline"></ion-icon></div>
+          <div class="row-main">
+            <div class="row-title">Savings goals</div>
+            <div class="row-sub">Save towards a target, level by level</div>
+          </div>
+          <ion-icon name="chevron-forward" class="row-more"></ion-icon>
+        </div>
+      </a>
+    }
+
     <!-- Only the admin changes their own PIN; a staff member's PIN is set by the admin under Team -->
     @if (authService.isAdmin()) {
       <div class="section-label"><h2>Security</h2></div>

@@ -1,0 +1,180 @@
+.savings-wrap {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.new-goal {
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.summary {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--app-hero-from), var(--app-hero-to));
+  box-shadow: 0 14px 30px -14px rgba(37, 99, 235, 0.6);
+}
+
+.summary-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.summary-amount {
+  margin-top: 4px;
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.summary-side {
+  font-size: 0.82rem;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+
+.goal-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+
+  &:active {
+    transform: scale(0.985);
+  }
+
+  &.is-done {
+    border-color: rgba(var(--ion-color-success-rgb), 0.35);
+    --ring-color: var(--ion-color-success);
+  }
+}
+
+.ring-pct {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--app-text);
+}
+
+.ring-trophy {
+  font-size: 1.5rem;
+  color: var(--ion-color-success);
+}
+
+.goal-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--app-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goal-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--app-text-2);
+}
+
+.level-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--app-info);
+  background: rgba(var(--ion-color-primary-rgb), 0.1);
+
+  &.done {
+    color: var(--app-pos);
+    background: rgba(var(--ion-color-success-rgb), 0.12);
+  }
+}
+
+.segments {
+  display: flex;
+  gap: 3px;
+  margin-top: 10px;
+}
+
+.seg {
+  flex-basis: 0;
+  min-width: 6px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--app-surface-2);
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ion-color-primary);
+    transition: width 0.4s ease;
+  }
+}
+
+.goal-card.is-done .seg i {
+  background: var(--ion-color-success);
+}
+
+.goal-total {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--app-text-3);
+}
+
+.goal-go {
+  flex: none;
+  font-size: 1.1rem;
+  color: var(--app-text-3);
+}
+
+.ledger-note {
+  margin: 4px 4px 0;
+  font-size: 0.78rem;
+  color: var(--app-text-3);
+}
+
+.chart-card {
+  padding: 14px 12px 10px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 4px 10px;
+
+  h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--app-text);
+  }
+
+  span {
+    font-size: 0.75rem;
+    color: var(--app-text-3);
+  }
+}

@@ -1,0 +1,219 @@
+<ion-header [translucent]="true" class="ion-no-border app-header" mode="md">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/settings/savings"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ goal?.name || 'Savings goal' }}</ion-title>
+    @if (goal) {
+      <ion-buttons slot="end">
+        <ion-button (click)="menu()" aria-label="Goal options" class="goal-menu">
+          <ion-icon slot="icon-only" name="ellipsis-horizontal"></ion-icon>
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="load($any($event.target))">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="goal-wrap">
+    @if (loading && !goal) {
+      <div class="loading-center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (notFound) {
+      <div class="banner banner-error"><span>This goal doesn't exist any more.</span></div>
+    } @else if (loadError && !goal) {
+      <div class="banner banner-error"><span>Couldn't load this goal. Pull down to try again.</span></div>
+    } @else if (goal; as g) {
+
+      <!-- Where the goal stands: the current level, measured from where it starts -->
+      <section class="hero" [class.is-done]="g.completed">
+        @if (celebrate) {
+          <div class="cheer"><ion-icon name="sparkles"></ion-icon>{{ celebrate }}</div>
+        }
+        <div class="hero-top">
+          <app-progress-ring class="hero-ring" [percent]="g.currentLevel ? g.currentLevel.percent : 100" [size]="116" [stroke]="10">
+            @if (g.currentLevel; as lv) {
+              <div class="ring-in">
+                <div class="ring-pct num">{{ lv.percent | number:'1.2-2' }}%</div>
+                <div class="ring-sub">of level {{ lv.level }}</div>
+              </div>
+            } @else {
+              <ion-icon name="trophy" class="ring-trophy"></ion-icon>
+            }
+          </app-progress-ring>
+
+          <div class="hero-text">
+            @if (g.currentLevel; as lv) {
+              <div class="hero-label">Level {{ lv.level }} of {{ g.levelCount }}</div>
+              <div class="hero-amount num">{{ lv.remaining | currency:'INR':'symbol':'1.0-2' }}</div>
+              <div class="hero-caption">to reach <strong class="num">{{ lv.to | currency:'INR':'symbol':'1.0-2' }}</strong></div>
+            } @else {
+              <div class="hero-label">All {{ g.levelCount }} levels done</div>
+              <div class="hero-amount num">{{ g.saved | currency:'INR':'symbol':'1.0-2' }}</div>
+              <div class="hero-caption">Goal reached</div>
+            }
+          </div>
+        </div>
+
+        <!-- Every level, as wide as it is big -->
+        <div class="hero-levels" aria-hidden="true">
+          @for (m of g.milestones; track $index) {
+            <span class="seg" [style.flex-grow]="m.step">
+              <i [style.width.%]="m.reached ? 100 : (g.currentLevel?.level === m.level ? g.currentLevel!.percent : 0)"></i>
+            </span>
+          }
+        </div>
+        <div class="hero-foot">
+          <span><strong class="num">{{ g.saved | currency:'INR':'symbol':'1.0-2' }}</strong> saved of {{ g.targetAmount | currency:'INR':'symbol':'1.0-2' }}</span>
+          <span class="num">{{ g.percent | number:'1.2-2' }}% overall</span>
+        </div>
+      </section>
+
+      <!-- Adding money happens here, on the goal's own screen -->
+      <div class="section-label"><h2>{{ g.completed ? 'Add more' : 'Add money' }}</h2></div>
+      <div class="app-card add-card">
+        <div class="amount-box">
+          <span class="rupee">₹</span>
+          <input class="amount-input num" type="text" inputmode="decimal" placeholder="0" [(ngModel)]="amount"
+            aria-label="Amount to add" (keyup.enter)="add()" />
+        </div>
+        <div class="quick">
+          @for (q of quick; track q) {
+            <button type="button" class="quick-chip" (click)="bump(q)">+{{ q | currency:'INR':'symbol':'1.0-0' }}</button>
+          }
+          @if (g.currentLevel; as lv) {
+            <button type="button" class="quick-chip finish" (click)="finishLevel()">
+              Finish level {{ lv.level }} · {{ lv.remaining | currency:'INR':'symbol':'1.0-2' }}
+            </button>
+          }
+        </div>
+
+        @if (preview; as p) {
+          <div class="preview" [class.is-level]="p.completes.length">
+            <ion-icon [name]="p.completes.length ? 'sparkles' : 'flag'"></ion-icon>
+            @if (p.completes.length) {
+              <span>{{ completesText(p.completes) }}@if (p.level === null) { — goal reached}</span>
+            } @else {
+              <span>Level {{ p.level }} goes to <strong class="num">{{ p.percent | number:'1.2-2' }}%</strong></span>
+            }
+          </div>
+        }
+
+        <div class="field-row">
+          <ion-item lines="none" class="field date-field" button [detail]="false" id="savings-date-trigger">
+            <div class="date-text">
+              <span class="date-label">Date</span>
+              <span class="date-value">{{ date === maxDate ? 'Today' : (date | date:'d MMM y') }}</span>
+            </div>
+            <ion-icon slot="end" name="calendar-outline" class="date-icon"></ion-icon>
+          </ion-item>
+          <ion-item lines="none" class="field">
+            <ion-input label="Note (optional)" labelPlacement="stacked" [(ngModel)]="note" maxlength="200" placeholder="e.g. Salary"></ion-input>
+          </ion-item>
+        </div>
+        <!-- Not keepContentsMounted: a calendar kept alive while hidden reopens showing the wrong month's days -->
+        <ion-modal #dateModal trigger="savings-date-trigger" class="date-dialog">
+          <ng-template>
+            <ion-datetime mode="ios" presentation="date" locale="en-IN" [value]="date" [max]="maxDate" [showDefaultTitle]="true"
+              (ionChange)="onDate($any($event.detail.value)); dateModal.dismiss()">
+              <span slot="title">Date saved</span>
+            </ion-datetime>
+          </ng-template>
+        </ion-modal>
+
+        <ion-button expand="block" class="app-btn add-btn" color="success" (click)="add()" [disabled]="amountValue === null || saving">
+          @if (saving) { <ion-spinner slot="start" name="crescent"></ion-spinner> } @else { <ion-icon slot="start" name="add-outline"></ion-icon> }
+          Add {{ amountValue ? (amountValue | currency:'INR':'symbol':'1.0-2') : 'money' }}
+        </ion-button>
+      </div>
+
+      <!-- The balance over time, against the levels -->
+      <div class="section-label"><h2>Savings over time</h2></div>
+      @if (g.entries.length) {
+        <div class="app-card chart-card">
+          <app-savings-chart [points]="series" [levels]="chartLevels" [height]="210"
+            [label]="'Money saved in ' + g.name + ' over time, with each level marked'"></app-savings-chart>
+          <div class="chart-foot">
+            <span><i class="key key-line"></i>Saved</span>
+            <span><i class="key key-level"></i>Level</span>
+            <span><i class="key key-dot"></i>Level reached</span>
+          </div>
+        </div>
+      } @else {
+        <p class="empty-history">The chart starts with your first amount.</p>
+      }
+
+      <!-- The path through the levels -->
+      <div class="section-label"><h2>Levels</h2><span>{{ g.milestonesReached }} of {{ g.levelCount }} done</span></div>
+      <ol class="app-card path">
+        @for (m of g.milestones; track $index; let last = $last) {
+          <li class="step step-{{ levelState(m) }}">
+            <div class="node">
+              @switch (levelState(m)) {
+                @case ('done') { <ion-icon name="checkmark"></ion-icon> }
+                @case ('current') { <span class="num">{{ m.level }}</span> }
+                @default { <ion-icon name="lock-closed"></ion-icon> }
+              }
+            </div>
+            <div class="step-body">
+              <div class="step-head">
+                <span class="step-title">Level {{ m.level }}</span>
+                @if (last) { <span class="chip chip-info">Target</span> }
+                <span class="step-amount num">{{ m.amount | currency:'INR':'symbol':'1.0-2' }}</span>
+              </div>
+              @switch (levelState(m)) {
+                @case ('done') {
+                  <div class="step-sub">Reached {{ m.reachedOn | date:'d MMM y' }}</div>
+                }
+                @case ('current') {
+                  <div class="bar step-bar"><span [style.width.%]="g.currentLevel!.percent"></span></div>
+                  <div class="step-sub num">
+                    {{ g.currentLevel!.saved | currency:'INR':'symbol':'1.0-2' }} of {{ m.step | currency:'INR':'symbol':'1.0-2' }}
+                    · {{ g.currentLevel!.percent | number:'1.2-2' }}% · <strong>{{ g.currentLevel!.remaining | currency:'INR':'symbol':'1.0-2' }} to go</strong>
+                  </div>
+                }
+                @default {
+                  <div class="step-sub num">Save {{ m.step | currency:'INR':'symbol':'1.0-2' }} more · unlocks after level {{ m.level - 1 }}</div>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ol>
+
+      <div class="section-label"><h2>History</h2>@if (g.entries.length) { <span>{{ g.entries.length }}</span> }</div>
+      @if (g.entries.length) {
+        <div class="app-card list-card">
+          @for (e of g.entries; track e.id) {
+            <div class="row history-row">
+              <div class="icon-tile" [class.tile-in]="e.type === 'DEPOSIT'" [class.tile-out]="e.type === 'WITHDRAWAL'">
+                <ion-icon [name]="e.type === 'DEPOSIT' ? 'arrow-down-outline' : 'arrow-up-outline'"></ion-icon>
+              </div>
+              <div class="row-main">
+                <div class="row-title">{{ e.note || (e.type === 'DEPOSIT' ? 'Added' : 'Taken out') }}</div>
+                <div class="row-sub">{{ e.date | date:'d MMM y' }} · balance <span class="num">{{ e.balanceAfter | currency:'INR':'symbol':'1.0-2' }}</span></div>
+              </div>
+              <div class="row-amount num" [class.pos]="e.type === 'DEPOSIT'" [class.neg]="e.type === 'WITHDRAWAL'">
+                {{ e.type === 'DEPOSIT' ? '+' : '−' }}{{ e.amount | currency:'INR':'symbol':'1.0-2' }}
+              </div>
+              <ion-button fill="clear" color="medium" size="small" (click)="confirmRemoveEntry(e)" aria-label="Remove entry">
+                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+              </ion-button>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="empty-history">Nothing added yet. Your first amount starts level 1.</p>
+      }
+    }
+  </div>
+
+  <app-savings-goal-form [open]="formOpen" [goal]="goal" (closed)="formOpen = false" (saved)="onSaved($event)"
+    (failed)="displayToast($event, 'danger')"></app-savings-goal-form>
+
+  <ion-toast [isOpen]="showToast" [message]="toastMessage" [duration]="2500" [color]="toastColor"
+    (didDismiss)="showToast = false"></ion-toast>
+</ion-content>
